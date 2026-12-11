@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTC OBS Switcher – Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #111; color: #eee; font-family: "Segoe UI", Tahoma, sans-serif; display: flex; flex-direction: column; }
+  header { background: #282c34; display: flex; align-items: center; gap: 14px; padding: 8px 16px; flex-wrap: wrap; }
+  header h1 { font-size: 1.2rem; flex: 1; }
+  .pill { padding: 2px 10px; border-radius: 5px; font-weight: 600; font-size: .9rem; color: #fff; background: #888; }
+  .ok { background: #28a745; } .bad { background: #dc3545; } .warn { background: #ffc107; color: #333; }
+  .auto { background: #28a745; } .hold { background: #e08a00; } .lunch { background: #6f42c1; }
+  a { color: #ffb74d; }
+  main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 12px; min-height: 0; }
+  .program-wrap { flex: 1; min-height: 0; display: flex; gap: 16px; }
+  .program { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  .program .frame { position: relative; height: 100%; max-width: 100%; aspect-ratio: 16/9; background: #000;
+    outline: 4px solid #c62828; }
+  .program img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .label { position: absolute; top: 10px; left: 10px; background: #c62828; color: #fff; font-weight: 800;
+    letter-spacing: .08em; padding: 2px 10px; border-radius: 4px; }
+  .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #777; font-size: 1.4rem; }
+  aside { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #1d1f24; border: 1px solid #333; border-radius: 6px; padding: 12px; }
+  .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: #999; margin-bottom: 4px; }
+  .big { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+  .dim { color: #aaa; }
+  .lock { background: #4a3b00; border-color: #ffc107; }
+  .lock .big { color: #ffd54f; font-variant-numeric: tabular-nums; }
+  .pending { background: #4a2b00; border-color: #e08a00; }
+  .ev { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #2a2a2a; }
+  .ev:last-child { border: 0; }
+  .ev .pill { align-self: center; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .thumb { position: relative; aspect-ratio: 16/9; background: #000 center/contain no-repeat; border: 3px solid #333; border-radius: 4px; }
+  .thumb.live { border-color: #c62828; }
+  .thumb.next { border-color: #e08a00; }
+  .thumb span { position: absolute; left: 0; right: 0; bottom: 0; background: #000b; padding: 1px 6px; font-size: .85rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #offline { background: #b71c1c; text-align: center; padding: 6px; }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) { .program-wrap { flex-direction: column; } aside { width: auto; } .program .frame { height: auto; width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>FTC OBS Switcher · Preview</h1>
+  <span id="mode" class="pill">–</span>
+  <span id="pill-obs" class="pill">OBS</span>
+  <span id="pill-ftc" class="pill">FTC Live</span>
+  <a href="/">Control panel</a>
+</header>
+<div id="offline" class="hidden">Lost connection to the switcher. Reconnecting…</div>
+<main>
+  <div class="program-wrap">
+    <div class="program">
+      <div class="frame">
+        <img id="program-img" alt="">
+        <div id="program-empty" class="empty">No preview from OBS</div>
+        <span class="label">ON AIR</span>
+      </div>
+    </div>
+    <aside>
+      <div class="card"><h2>On air</h2><div id="program" class="big">–</div><div id="reason" class="dim"></div><div id="since" class="dim"></div></div>
+      <div id="pending" class="card pending hidden"><h2>Switching to</h2><div id="wanted" class="big"></div></div>
+      <div id="locks"></div>
+      <div id="rotation" class="card hidden" style="border-color:#6f42c1;background:#2a1f45"><h2>🔁 <span id="rot-label"></span>: alternating</h2><div id="rot-next" class="big"></div></div>
+      <div class="card"><h2>FTC Live</h2><div id="events"></div></div>
+    </aside>
+  </div>
+  <div id="strip" class="strip"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S = null, offset = 0, stripKey = "";
+const serverNow = () => (Date.now() + offset) / 1000;
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => $("offline").classList.add("hidden");
+  ws.onclose = () => { $("offline").classList.remove("hidden"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.t === "state") { S = m; offset = m.server_time * 1000 - Date.now(); render(); }
+  };
+}
+
+function render() {
+  $("mode").className = "pill " + S.mode; $("mode").textContent = S.mode.toUpperCase();
+  $("pill-obs").className = "pill " + (S.obs_ok ? "ok" : "bad");
+  const streams = S.events.flatMap(e => [e.match_conn, e.display_conn]), up = streams.filter(Boolean).length;
+  $("pill-ftc").className = "pill " + (up === streams.length ? "ok" : up ? "warn" : "bad");
+  $("pill-ftc").textContent = `FTC Live ${up}/${streams.length}`;
+  $("program").textContent = S.program || "–";
+  $("reason").textContent = S.reason || "";
+  $("since").textContent = S.since ? "since " + new Date(S.since * 1000).toLocaleTimeString() : "";
+  const pend = S.wanted && S.wanted !== S.program;
+  $("pending").classList.toggle("hidden", !pend);
+  $("wanted").textContent = pend ? S.wanted : "";
+  $("events").innerHTML = S.events.map(e => {
+    const lm = e.last_match;
+    return `<div class="ev"><span><b>${esc(e.name)}</b><br><span class="dim">${lm ? esc(lm.type + " " + lm.match) : "no matches yet"}</span></span>
+      <span class="pill ${e.match_conn && e.display_conn ? "ok" : "bad"}">${e.match_conn && e.display_conn ? "live" : "down"}</span></div>`;
+  }).join("");
+  const key = JSON.stringify([S.scenes, S.program, S.wanted]);
+  if (key !== stripKey) {
+    stripKey = key;
+    $("strip").innerHTML = S.scenes.map(n =>
+      `<div class="thumb ${n === S.program ? "live" : n === S.wanted ? "next" : ""}" data-thumb="${esc(n)}"><span>${esc(n)}</span></div>`).join("");
+    thumbs();
+  }
+  locks();
+}
+function locks() {
+  if (!S) return;
+  $("rotation").classList.toggle("hidden", !S.rotation);
+  if (S.rotation) {
+    const left = Math.max(0, Math.round(S.rotation.at - serverNow()));
+    $("rot-label").textContent = S.rotation.label;
+    $("rot-next").textContent = `${S.rotation.next} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  }
+  $("locks").innerHTML = S.locks.map(l => {
+    const left = Math.max(0, Math.round(l.ends_at - serverNow()));
+    return `<div class="card lock"><h2>🔒 Match running · ${esc(l.name)}</h2>
+      <div class="big">${esc(l.match || "")} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</div>
+      <div class="dim">Locked to ${esc(l.scene)}</div></div>`;
+  }).join("");
+}
+function thumbs() {
+  document.querySelectorAll("[data-thumb]").forEach(el => {
+    const img = new Image();
+    img.onload = () => el.style.backgroundImage = `url("${img.src}")`;
+    img.src = `/shot?scene=${encodeURIComponent(el.dataset.thumb)}&t=${Date.now()}`;
+  });
+}
+function loadProgram() {
+  const probe = new Image();
+  const next = ok => { $("program-empty").classList.toggle("hidden", ok); setTimeout(loadProgram, ok ? 400 : 2000); };
+  probe.onload = () => { $("program-img").src = probe.src; next(true); };
+  probe.onerror = () => next(false);
+  probe.src = `/shot?t=${Date.now()}`;
+}
+setInterval(locks, 1000);
+setInterval(() => { if (S && S.obs_ok) thumbs(); }, 3000);
+loadProgram();
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTC OBS Switcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="App-header">
+  <div class="header-left">
+    <a class="header-link" href="/preview" target="_blank">Preview page ↗</a>
+  </div>
+  <h1>FTC OBS Switcher</h1>
+  <div class="header-right">
+    <span id="pill-obs" class="pill off">OBS</span>
+    <span id="pill-ftc" class="pill off">FTC Live</span>
+  </div>
+</header>
+<div id="offline" class="banner hidden">Lost connection to the switcher. Is Start Switcher.bat still running? Reconnecting…</div>
+
+<main class="content-container">
+
+  <!-- ON AIR -->
+  <section class="section">
+    <h2>On Air</h2>
+    <div class="onair">
+      <div class="preview">
+        <img id="program-img" alt="">
+        <div id="program-empty" class="empty">No preview</div>
+        <span class="label">Program</span>
+      </div>
+      <div class="onair-info">
+        <div><span class="tag">ON AIR</span> <span id="since" class="hint"></span></div>
+        <div id="program" class="onair-scene">–</div>
+        <div id="reason" class="onair-reason"></div>
+        <div id="pending" class="hidden"><span class="tag pending">SWITCHING</span> <span id="pending-scene"></span></div>
+        <div id="locks"></div>
+        <div id="rotation" class="hidden lockbar" style="background:#efe7fb;border-color:#6f42c1"></div>
+      </div>
+    </div>
+    <h3>Mode</h3>
+    <div class="modes" id="modes">
+      <button data-mode="auto" class="mode-auto" title="Triggers from FTC Live switch scenes">Auto</button>
+      <button data-mode="hold" class="mode-hold" title="Nothing switches automatically">Hold</button>
+      <button data-mode="lunch" class="mode-lunch" title="Rotate between the event displays until matches resume">Lunch</button>
+    </div>
+    <p id="mode-help" class="hint"></p>
+  </section>
+
+  <!-- SCENES -->
+  <section class="section">
+    <h2>Scenes</h2>
+    <p class="hint">Click a scene to put it on air now. Doing that during a match releases the match lock.</p>
+    <div id="scenes" class="scene-grid"></div>
+    <p id="missing" class="hint"></p>
+  </section>
+
+  <!-- EVENT FLOW -->
+  <section class="section tall">
+    <h2>Event Flow</h2>
+    <p class="hint">Click a step to see what to show. <b>Start</b> sets the mode and the scene for that part of the day.</p>
+    <ol id="flow" class="flow"></ol>
+  </section>
+
+  <!-- EVENTS -->
+  <section class="section">
+    <h2>FTC Live Events</h2>
+    <table class="events-table">
+      <thead><tr><th>Event</th><th>Match stream</th><th>Display</th><th>Last match event</th><th>Last display command</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+    <p class="hint" style="margin-top:6px">Scoring system: <code id="ftc-host"></code></p>
+    <p class="hint">Open this panel from another device: <span id="lan"></span></p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="section">
+    <h2>Timing</h2>
+    <div class="row">
+      <label>Lock scene for <input type="number" id="set-match_lock_seconds" min="0"> s after a match starts</label>
+    </div>
+    <div class="row">
+      <label>Go to Standby <input type="number" id="set-seconds_after_post_to_standby" min="-1"> s after results are posted</label>
+    </div>
+    <p class="hint">-1 = never go to Standby automatically.</p>
+    <div class="row">
+      <label>At lunch, switch event displays every <input type="number" id="set-lunch_rotate_seconds" min="0"> s</label>
+    </div>
+    <div class="row">
+      <label>When every display is on Inspection Status, switch every <input type="number" id="set-rotate_views_seconds" min="0"> s</label>
+    </div>
+    <p class="hint">300 = 5 minutes. 0 = don't alternate.</p>
+    <div class="row"><button onclick="saveSettings(['match_lock_seconds','seconds_after_post_to_standby','lunch_rotate_seconds','rotate_views_seconds'])">Save</button></div>
+  </section>
+
+  <!-- TRIGGERS -->
+  <section class="section full-width">
+    <h2>Triggers</h2>
+    <p class="hint">What switches OBS in Auto mode. A green name means that type arrived in the last 30 seconds. Changes are saved to config.json.</p>
+    <table class="trigger-table">
+      <thead>
+        <tr><th rowspan="2">FTC Live message</th><th rowspan="2">From</th><th rowspan="2">Last seen</th>
+            <th class="group" colspan="2">Switch OBS to…</th><th rowspan="2">Ends lunch</th><th rowspan="2">Alternate when<br>every event is on it</th></tr>
+        <tr><th>That event's scene</th><th>Primary Audience Display<br><span class="hint">(primary event only)</span></th></tr>
+      </thead>
+      <tbody id="triggers"></tbody>
+    </table>
+  </section>
+
+  <!-- LOG -->
+  <section class="section">
+    <h2>Activity</h2>
+    <div id="log" class="log"></div>
+  </section>
+</main>
+
+<script src="flow.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S = null, ws = null, offset = 0, openPhase = null;
+
+const DESCRIBE = {
+  MATCH_LOAD: "Load Next Match", MATCH_START: "Match started", MATCH_ABORT: "Match aborted",
+  MATCH_COMMIT: "Scores committed", MATCH_POST: "Results posted",
+  SHOW_PREVIEW: "Show Preview", SHOW_MATCH: "Show Match", START_MATCH: "Start Match (display)",
+  SHOW_RESULTS: "Show Results", SHOW_INSPECTION_STATUS: "Inspection Status", SHOW_VIDEO: "Show Video",
+  PLAY_VIDEO: "Play Video",
+};
+const MODE_HELP = {
+  auto: "Auto: FTC Live triggers switch scenes (see Triggers below).",
+  hold: "Hold: nothing switches automatically. Use the scene buttons.",
+  lunch: "Lunch: rotating between the events' FTC Live displays (show rankings on each with \"Ranks and Results\" in Video Switch). Switching returns to Auto when a trigger in the \"Ends lunch\" column arrives.",
+};
+
+// ---------------------------------------------------------------- connection
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => $("offline").classList.add("hidden");
+  ws.onclose = () => { $("offline").classList.remove("hidden"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.t === "state") { S = m; offset = m.server_time * 1000 - Date.now(); render(); }
+    else if (m.t === "log") addLog(m.entry);
+    else if (m.t === "history") { $("log").innerHTML = ""; m.entries.forEach(addLog); }
+  };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+const serverNow = () => (Date.now() + offset) / 1000;
+function ago(t) {
+  if (!t) return "never";
+  const s = Math.max(0, Math.round(serverNow() - t));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m ago`;
+}
+const fmtTime = t => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+
+// ---------------------------------------------------------------- render
+function sceneKey(k) {
+  return {primary: S.primary_scene, standby: S.standby_scene}[k] || k;
+}
+let lastKeys = {};
+function changedPart(name, value) {
+  const k = JSON.stringify(value);
+  if (lastKeys[name] === k) return false;
+  lastKeys[name] = k; return true;
+}
+
+function render() {
+  // header pills
+  const p = $("pill-obs");
+  p.className = "pill " + (S.obs_ok ? "ok" : "bad");
+  p.textContent = S.obs_ok ? "OBS connected" : "OBS disconnected";
+  p.title = S.obs_error || "";
+  const streams = S.events.flatMap(e => [e.match_conn, e.display_conn]);
+  const up = streams.filter(Boolean).length;
+  const f = $("pill-ftc");
+  f.className = "pill " + (up === streams.length ? "ok" : up ? "warn" : "bad");
+  f.textContent = up === streams.length ? "FTC Live connected" : `FTC Live ${up}/${streams.length}`;
+
+  // on air
+  $("program").textContent = S.program || "–";
+  $("reason").textContent = S.reason || "";
+  const pend = S.wanted && S.wanted !== S.program;
+  $("pending").classList.toggle("hidden", !pend);
+  $("pending-scene").textContent = pend ? `→ ${S.wanted}` + (S.obs_ok ? "" : " (waiting for OBS)") : "";
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("active", b.dataset.mode === S.mode));
+  $("mode-help").textContent = MODE_HELP[S.mode];
+  renderLocks();
+
+  // scenes
+  if (changedPart("scenes", [S.scenes, S.program, S.wanted, S.events, S.primary_scene, S.standby_scene])) {
+    const configured = [...S.events.map(e => e.scene), S.primary_scene, S.standby_scene].filter(Boolean);
+    const missing = configured.filter(n => !S.scenes.includes(n));
+    $("scenes").innerHTML = S.scenes.map(n => `
+      <button class="scene-btn ${n === S.program ? "live" : ""} ${n === S.wanted && n !== S.program ? "pending" : ""}" data-scene="${esc(n)}">
+        <span class="thumb" data-thumb="${esc(n)}"></span>${esc(n)}
+      </button>`).join("") || `<p class="hint">${S.obs_ok ? "No scenes in OBS" : "Waiting for OBS…"}</p>`;
+    $("missing").innerHTML = missing.length && S.obs_ok
+      ? `Missing from OBS: <b>${missing.map(esc).join(", ")}</b>. Run <i>Setup This Computer.bat</i> to create them.` : "";
+    refreshThumbs(true);
+  }
+
+  // flow
+  if (changedPart("flow", [S.phase, S.scenes, S.program, openPhase, S.mode])) renderFlow();
+
+  // events
+  $("ftc-host").textContent = S.ftc_host;
+  $("lan").innerHTML = S.lan.map(u => `<a href="${esc(u)}">${esc(u)}</a> (preview: <a href="${esc(u)}/preview">${esc(u)}/preview</a>)`).join(" · ") || "–";
+  $("events").innerHTML = S.events.map(e => {
+    const pill = (ok, t) => `<span class="pill ${ok ? "ok" : "bad"}">${ok ? "connected" : "down"}</span>`;
+    const lm = e.last_match ? `${esc(e.last_match.type)} ${esc(e.last_match.match)}<br><span class="hint">${ago(e.last_match.at)}</span>` : `<span class="hint">–</span>`;
+    const ld = e.last_display ? `${esc(e.last_display.type)}<br><span class="hint">${ago(e.last_display.at)}</span>` : `<span class="hint">–</span>`;
+    const primary = e.code === S.primary_event ? ` <span class="hint">(primary)</span>` : "";
+    return `<tr><td><b>${esc(e.name)}</b>${primary}<br><code>${esc(e.code)}</code></td>
+      <td class="status">${pill(e.match_conn)}</td><td class="status">${pill(e.display_conn)}</td><td>${lm}</td><td>${ld}</td></tr>`;
+  }).join("");
+
+  // triggers
+  if (changedPart("triggers", [S.triggers, Object.keys(S.seen.match), Object.keys(S.seen.display), S.primary_scene])) renderTriggers();
+  renderTriggerTimes();
+
+  // settings (don't overwrite a field that's being edited)
+  for (const [k, v] of Object.entries(S.settings)) {
+    const el = $("set-" + k);
+    if (el && document.activeElement !== el && el.dataset.dirty !== "1") el.value = v;
+  }
+}
+
+function renderLocks() {
+  if (!S) return;
+  const rot = $("rotation");
+  rot.classList.toggle("hidden", !S.rotation);
+  if (S.rotation) {
+    const left = Math.max(0, Math.round(S.rotation.at - serverNow()));
+    rot.innerHTML = `<strong style="color:#4b2a8a">🔁 ${esc(S.rotation.label)}: alternating events</strong> next: ${esc(S.rotation.next)} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  }
+  $("since").textContent = S.since ? `since ${fmtTime(S.since)}` : "";
+  $("locks").innerHTML = S.locks.map(l => {
+    const left = Math.max(0, Math.round(l.ends_at - serverNow()));
+    return `<div class="lockbar"><strong>🔒 ${esc(l.match || "Match")} running in ${esc(l.name)}</strong>
+      <span>locked to “${esc(l.scene)}” for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</span>
+      <button class="danger" onclick="send({a:'release'})">Release lock</button></div>`;
+  }).join("");
+}
+
+function renderFlow() {
+  const idx = FLOW.findIndex(p => p.id === S.phase);
+  $("flow").innerHTML = FLOW.map((p, i) => {
+    const quick = (p.quick || []).flatMap(k => k === "events" ? S.events.map(e => e.scene) : [sceneKey(k)])
+      .filter(n => n && S.scenes.includes(n))
+      .map(n => `<button class="${n === S.program ? "go" : ""}" onclick="event.stopPropagation(); pickScene('${esc(n).replace(/'/g, "\\'")}')">${esc(n)}</button>`).join(" ");
+    const cls = [p.id === S.phase ? "current" : "", i < idx ? "done" : "", p.id === openPhase ? "open" : ""].join(" ");
+    return `<li class="${cls}" data-id="${p.id}">
+      <div class="flow-head" onclick="togglePhase('${p.id}')">
+        <span class="flow-name">${esc(p.name)}</span>
+        <span class="flow-time">${esc(p.time)}</span>
+        <span class="mode-chip ${p.mode}">${p.mode.toUpperCase()}</span>
+        <button class="${p.id === S.phase ? "" : "go"}" onclick="event.stopPropagation(); startPhase('${p.id}')">${p.id === S.phase ? "Restart" : "Start"}</button>
+      </div>
+      <div class="flow-body">
+        <b>Show on the displays:</b>
+        <ul>${p.show.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        <div class="does"><b>Switcher:</b> ${esc(p.does)}${p.scene ? ` Puts <b>${esc(sceneKey(p.scene))}</b> on air.` : ""}</div>
+        ${quick ? `<div class="row" style="justify-content:flex-start">${quick}</div>` : ""}
+      </div></li>`;
+  }).join("");
+}
+function togglePhase(id) { openPhase = openPhase === id ? null : id; renderFlow(); lastKeys.flow = null; }
+function startPhase(id) {
+  const p = FLOW.find(x => x.id === id);
+  openPhase = id;
+  send({a: "phase", id, label: p.name, mode: p.mode, scene: p.scene ? sceneKey(p.scene) : null});
+}
+function pickScene(n) {
+  const lock = S.locks[0];
+  if (lock && lock.scene !== n && !confirm(`${lock.match || "A match"} is running in ${lock.name}.\nSwitch to "${n}" anyway and release the match lock?`)) return;
+  send({a: "scene", scene: n});
+}
+
+function renderTriggers() {
+  const t = S.triggers;
+  const uniq = (a, b) => [...a, ...b.filter(x => !a.includes(x))];
+  const rows = [
+    ...uniq(S.known.match, Object.keys(S.seen.match)).map(k => ({k, src: "match"})),
+    ...uniq(S.known.display, Object.keys(S.seen.display)).map(k => ({k, src: "display"})),
+  ];
+  const box = (list, k) => `<td class="check"><input type="checkbox" ${t[list].includes(k) ? "checked" : ""}
+      onchange="send({a:'trigger', list:'${list}', type:'${esc(k)}', on:this.checked})"></td>`;
+  $("triggers").innerHTML = rows.map(({k, src}) => {
+    let cells;
+    if (src === "match") {
+      cells = k === "MATCH_ABORT"
+        ? `<td class="na" colspan="2">ends the match lock</td>`
+        : box("switch_on", k) + `<td class="na">–</td>`;
+    } else {
+      cells = box("display_switch_on", k) + (S.primary_scene ? box("primary_switch_on", k) : `<td class="na">–</td>`);
+    }
+    return `<tr data-type="${src}:${esc(k)}"><td><b>${esc(k)}</b><br><span class="hint">${esc(DESCRIBE[k] || "")}</span></td>
+      <td>${src === "match" ? "Match stream" : "Display"}</td><td class="seen"></td>${cells}${box("lunch_resume_on", k)}${src === "display" ? box("rotate_views", k) : `<td class="na">–</td>`}</tr>`;
+  }).join("");
+}
+function renderTriggerTimes() {
+  document.querySelectorAll("#triggers tr").forEach(tr => {
+    const [src, k] = tr.dataset.type.split(/:(.*)/);
+    const at = S.seen[src][k];
+    tr.querySelector(".seen").textContent = at ? ago(at) : "–";
+    tr.classList.toggle("recent", !!at && serverNow() - at < 30);
+  });
+}
+
+// ---------------------------------------------------------------- thumbnails
+let thumbTick = 0;
+function refreshThumbs(force) {
+  document.querySelectorAll("[data-thumb]").forEach(el => {
+    const img = new Image();
+    img.onload = () => { el.style.backgroundImage = `url("${img.src}")`; };
+    img.src = `/shot?scene=${encodeURIComponent(el.dataset.thumb)}&t=${Date.now()}`;
+  });
+}
+function loadProgram() {
+  const img = $("program-img");
+  const next = ok => { $("program-empty").classList.toggle("hidden", ok); setTimeout(loadProgram, ok ? 700 : 2000); };
+  const probe = new Image();
+  probe.onload = () => { img.src = probe.src; next(true); };
+  probe.onerror = () => next(false);
+  probe.src = `/shot?t=${Date.now()}`;
+}
+
+// ---------------------------------------------------------------- log
+function addLog(e) {
+  const log = $("log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+  const d = document.createElement("div");
+  d.innerHTML = `<span class="time">${fmtTime(e.at)}</span><span class="${e.kind}">${esc(e.msg)}</span>`;
+  log.appendChild(d);
+  while (log.childElementCount > 400) log.firstChild.remove();
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+// ---------------------------------------------------------------- settings
+document.querySelectorAll("[id^=set-]").forEach(el => el.addEventListener("input", () => el.dataset.dirty = "1"));
+function saveSettings(keys) {
+  const values = {};
+  for (const k of keys) {
+    const el = $("set-" + k);
+    values[k] = el.type === "number" ? Number(el.value) : el.value;
+    el.dataset.dirty = "";
+  }
+  send({a: "settings", values});
+}
+
+// ---------------------------------------------------------------- wiring
+$("modes").addEventListener("click", e => { const m = e.target.dataset.mode; if (m) send({a: "mode", mode: m}); });
+$("scenes").addEventListener("click", e => { const b = e.target.closest("[data-scene]"); if (b) pickScene(b.dataset.scene); });
+function scalePreviews() {
+  document.querySelectorAll(".preview iframe").forEach(f => f.style.transform = `scale(${f.parentElement.clientWidth / 1920})`);
+}
+window.addEventListener("resize", scalePreviews);
+setInterval(() => { if (S) { renderLocks(); renderTriggerTimes(); } }, 1000);
+setInterval(() => { if (S && S.obs_ok) refreshThumbs(); }, 3000);
+setInterval(() => { if (S) render(); }, 10000);  // refresh the "x ago" times
+scalePreviews();
+loadProgram();
+connect();
+</script>
+</body>
+</html>
