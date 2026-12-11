@@ -12,19 +12,19 @@ Raspberry Pi field displays. For what each part does once it's running, see the 
   connection to the scoring network. It connects to the screen with a micro-HDMI to HDMI cable.
 
 ## 1. Get the files
-On the Windows computer, clone the repository with `--recursive`, so you also get the `Display Pi` folder
+On the Windows computer, clone the repository with `--recursive`, so you also get the `display_pi` folder
 (the Raspberry Pi setup, which lives in its own repository,
 [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup)):
 ```
 git clone --recursive https://github.com/thenetworkgrinch/FTC_Display_Manager.git
 ```
-If you already cloned without `--recursive` and `Display Pi` is empty, run this in the folder:
+If you already cloned without `--recursive` and `display_pi` is empty, run this in the folder:
 ```
 git submodule update --init
 ```
 You can also download it from GitHub (**Code → Download ZIP**) and extract it, for example to your Desktop.
-The ZIP leaves `Display Pi` empty: download [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup)
-the same way and extract its files into `Display Pi`.
+The ZIP leaves `display_pi` empty: download [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup)
+the same way and extract its files into `display_pi`.
 
 Only need the Pi displays, without OBS and the switcher? Just use
 [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup); its README covers everything.
@@ -96,7 +96,7 @@ Do this once per Pi, using **Raspberry Pi Imager** ([raspberrypi.com/software](h
    to appear the first time.
 
 ## 8. Set up the Pi displays
-1. Double-click **Display Pi\Setup Display Pi.bat**. It asks for:
+1. Double-click **display_pi\Setup Display Pi.bat**. It asks for:
    - the **scoring system IP** (Enter keeps the one in `config.json`),
    - the Pis' **username** (Enter for `ftc`),
    - the first Pi's **hostname or IP** (e.g. `display2`),
@@ -113,12 +113,12 @@ Do this once per Pi, using **Raspberry Pi Imager** ([raspberrypi.com/software](h
 Or set up several Pis in one command, from PowerShell in this folder. Pis listed together share the
 event code and password:
 ```
-& ".\Display Pi\setup_display_pi.ps1" -PiHost display1,display2 -ScoringIp 192.168.6.198 -EventCode ustxcensm2
+.\display_pi\setup_display_pi.ps1 -PiHost display1,display2 -ScoringIp 192.168.6.198 -EventCode ustxcensm2
 ```
 Add `-User <name>` if the Pis' username isn't `ftc`. To rename a Pi in the same command, give one
 `-PiHost` and `-NewHostname`:
 ```
-& ".\Display Pi\setup_display_pi.ps1" -PiHost display2 -NewHostname display4 -ScoringIp 192.168.6.198 -EventCode ustxcehcm2
+.\display_pi\setup_display_pi.ps1 -PiHost display2 -NewHostname display4 -ScoringIp 192.168.6.198 -EventCode ustxcehcm2
 ```
 More detail (what it changes on the Pi, troubleshooting) is in the
 [FTC_Pi_setup README](https://github.com/thenetworkgrinch/FTC_Pi_setup#readme).

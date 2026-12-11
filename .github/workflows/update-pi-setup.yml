@@ -1,4 +1,4 @@
-# Once a day, point the "Display Pi" submodule at the latest commit of FTC_Pi_setup.
+# Once a day, point the display_pi submodule at the latest commit of FTC_Pi_setup.
 # Commits and pushes only when FTC_Pi_setup has changed. Can also be run by hand
 # from the Actions tab (Update Pi setup submodule -> Run workflow).
 name: Update Pi setup submodule
@@ -24,18 +24,18 @@ jobs:
           submodules: true
 
       - name: Update the submodule to FTC_Pi_setup's latest commit
-        run: git submodule update --remote "Display Pi"
+        run: git submodule update --remote display_pi
 
       - name: Commit and push if it changed
         run: |
-          if git diff --quiet -- "Display Pi"; then
+          if git diff --quiet -- display_pi; then
             echo "FTC_Pi_setup has no new commits."
             exit 0
           fi
-          new=$(git -C "Display Pi" rev-parse --short HEAD)
-          echo "Updating Display Pi to FTC_Pi_setup $new"
+          new=$(git -C display_pi rev-parse --short HEAD)
+          echo "Updating display_pi to FTC_Pi_setup $new"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "Display Pi"
-          git commit -m "Update Display Pi to FTC_Pi_setup $new"
+          git add display_pi
+          git commit -m "Update display_pi to FTC_Pi_setup $new"
           git push
