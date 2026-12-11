@@ -67,7 +67,8 @@ The event-flow steps and their "what to show" notes live in `web/flow.js`. Edit 
 `Display Pi/` is a git submodule: its own repository, [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup),
 which you can also use on its own if you only need the Pi displays. Clone this repository with
 `git clone --recursive`, or run `git submodule update --init` if `Display Pi` is empty
-(see [SETUP.md](SETUP.md#1-get-the-files)).
+(see [SETUP.md](SETUP.md#1-get-the-files)). A daily workflow (`.github/workflows/update-pi-setup.yml`)
+moves the submodule to FTC_Pi_setup's latest commit, so run `git pull --recurse-submodules` to get updates.
 
 1. Image the Pi with Raspberry Pi OS (with desktop), turn on SSH, and put it on the scoring network.
    We recommend the **Raspberry Pi 400** (see [SETUP.md](SETUP.md#what-you-need)).
