@@ -1,6 +1,9 @@
 # FTC_Display_Manager
 Manages a primary display and useful scripts for my events
 
+**New here? Follow [SETUP.md](SETUP.md)** to set everything up from start to finish: OBS, the switcher
+and the Raspberry Pi field displays.
+
 ## Setup
 1. **Setup This Computer.bat**: asks for the scoring system's IP (press Enter to keep the one in
    config.json; the answer is saved there), installs the Python packages, turns on the OBS WebSocket
@@ -11,6 +14,24 @@ Manages a primary display and useful scripts for my events
    .\setup_computer.ps1 -ScoringIp 192.168.6.198
    ```
 2. **Start Switcher.bat**: starts switching and opens the control panel.
+
+## Changing the scoring system IP
+When FTC Live moves to a new address (e.g. a new scoring computer or network):
+
+1. **This computer**: close the switcher, then run **Setup This Computer.bat** and type the new IP at the
+   `Scoring system IP` question, or run it in one command:
+   ```
+   .\setup_computer.ps1 -ScoringIp 192.168.6.198
+   ```
+   This saves the IP as `ftc_host` in `config.json` and points the OBS scenes at it. If the event codes
+   changed too, the setup warns you; fix `events` and `primary_event` in `config.json` and run it again.
+2. Start **Start Switcher.bat** again. It reads the IP only when it starts.
+3. **Each Pi display**: run the Pi setup again with the new IP (see below). You can set up several Pis in one run:
+   ```
+   & ".\Display Pi\setup_display_pi.ps1" -PiHost display1,display2 -ScoringIp 192.168.6.198 -EventCode ustxcensm2
+   ```
+
+You can also type `http://192.168.6.198/`; the `http://` and trailing slash are removed.
 
 ## Web pages
 The switcher only switches between FTC Live's own displays; these pages are for the operator and never go on air.
@@ -44,6 +65,7 @@ The event-flow steps and their "what to show" notes live in `web/flow.js`. Edit 
 `http://<scoring system>/event/<event code>/display` in Chromium kiosk mode every time it boots.
 
 1. Image the Pi with Raspberry Pi OS (with desktop), turn on SSH, and put it on the scoring network.
+   We recommend the **Raspberry Pi 400** (see [SETUP.md](SETUP.md#what-you-need)).
 2. Double-click **Display Pi/Setup Display Pi.bat**. It asks for the scoring system IP (default from
    `config.json`), the Pis' username (default `ftc`), the first Pi's hostname or IP (e.g. `display2`), its
    event code, and its password. Then it sets up that Pi and reboots it.
@@ -59,11 +81,25 @@ the password (and at the end, whether there's another Pi):
 ```
 Add `-User <name>` if the Pis' username isn't `ftc`, and `-NoReboot` to skip the reboot.
 
-On the Pi it turns on desktop autologin, turns off screen blanking, installs Chromium if it's missing, and
-adds `~/ftc-display.sh` to desktop autostart. That launcher waits for the scoring system, opens the display,
-and reopens it if Chromium closes or crashes. Run the setup again to change the event or scoring IP
-(it only updates `~/ftc-display.conf` and the launcher). The log is `~/ftc-display.log`.
-To stop the kiosk on a Pi, delete `~/.config/autostart/ftc-display.desktop` and reboot.
+**What the setup does on each Pi**
+- Turns on automatic login to the desktop, so the Pi starts the display without a keyboard.
+- Turns off screen blanking, so the display never goes to sleep.
+- Installs Chromium if it's missing.
+- Saves the display address in `~/ftc-display.conf` and installs the launcher `~/ftc-display.sh`.
+- Adds the launcher to desktop autostart (`~/.config/autostart/ftc-display.desktop`).
+- Reboots the Pi (unless `-NoReboot`).
+
+**What the Pi display does every time it boots**
+- Waits until the scoring system answers, so it never gets stuck on an error page.
+- Opens `http://<scoring system>/event/<event code>/display` full screen in Chromium kiosk mode
+  (no address bar, tabs or pop-ups).
+- Plays the display's sounds without anyone clicking first.
+- Reopens the display a couple of seconds after Chromium closes or crashes.
+- Skips Chromium's "restore pages?" prompt after a power cut.
+- Writes what it's doing to `~/ftc-display.log`.
+
+Run the setup again to change a Pi's event or scoring IP; it only updates `~/ftc-display.conf` and the
+launcher. To stop the kiosk on a Pi, delete `~/.config/autostart/ftc-display.desktop` and reboot.
 
 If SSH refuses to connect after a Pi has been re-imaged, run `ssh-keygen -R <pi hostname>` and try again.
 
