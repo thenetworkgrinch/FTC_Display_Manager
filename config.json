@@ -22,9 +22,9 @@
   "seconds_after_post_to_standby": -1,
 
   "lunch_resume_on": ["SHOW_MATCH", "MATCH_START"],
-  "lunch_rotate_seconds": 300,
+  "lunch_rotate_seconds": 180,
   "rotate_views": ["SHOW_INSPECTION_STATUS"],
-  "rotate_views_seconds": 300,
+  "rotate_views_seconds": 180,
 
   "web_host": "0.0.0.0",
   "web_port": 8080

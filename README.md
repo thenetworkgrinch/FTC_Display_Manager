@@ -18,19 +18,21 @@ It serves them on port 8080 (`web_port` in config.json). Open them from any devi
 scoring network at `http://<this computer's IP>:8080/`. The control panel and the switcher's window
 both show the address.
 
-![Control panel during a qualification match: the scene is locked to North San Antonio while Q12 runs](docs/control-panel.png)
+![Control panel with both event displays on Inspection Status: OBS alternates between them every 3 minutes](docs/control-panel.png)
 
 | Page | What it's for |
 |---|---|
 | `/` | Control panel: event-flow steps, Auto/Hold/Lunch mode, scene buttons, trigger table, status and log |
 | `/preview` | Read-only view of what OBS is putting out, plus every scene (good for a phone or second screen) |
 
+![Preview page: what OBS is putting out, the next switch, FTC Live status and every scene](docs/preview.png)
+
 **Modes**
 - **Auto**: FTC Live switches scenes (see the Triggers table). The scene is locked to a running match.
-  When every event's display is on **Inspection Status**, OBS alternates between them every 5 minutes
+  When every event's display is on **Inspection Status**, OBS alternates between them every 3 minutes
   (`rotate_views_seconds`); when only one is, OBS shows that one.
 - **Hold**: nothing switches by itself; use the scene buttons (awards, ceremonies).
-- **Lunch**: switches between each event's FTC Live display every 5 minutes (`lunch_rotate_seconds`,
+- **Lunch**: switches between each event's FTC Live display every 3 minutes (`lunch_rotate_seconds`,
   also under Timing on the panel); show rankings on each with **Ranks and Results** in
   Match Control → Video Switch. Goes back to Auto when a trigger ticked under "Ends lunch" arrives
   (Show Match / Match Start by default).

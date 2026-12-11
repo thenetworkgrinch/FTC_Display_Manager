@@ -15,7 +15,7 @@ window.FLOW = [
       "Safety/Security: how to report issues",
       "Wi-Fi Message: ask teams to turn off Wi-Fi",
     ],
-    does: "Auto. Videos and Inspection Status on the primary event's display switch OBS to the Primary Audience Display. If only one event's display is on Inspection Status, OBS shows it; if both are, OBS alternates between them every 5 minutes (see Timing).",
+    does: "Auto. Videos and Inspection Status on the primary event's display switch OBS to the Primary Audience Display. If only one event's display is on Inspection Status, OBS shows it; if both are, OBS alternates between them every 3 minutes (see Timing).",
   },
   {
     id: "opening", name: "Opening ceremony", time: "Before matches",
@@ -56,7 +56,7 @@ window.FLOW = [
       "Then rankings on each event: Match Control → Video Switch → \"Ranks and Results\"",
       "Load the first afternoon match whenever you like; loading doesn't end lunch",
     ],
-    does: "Lunch. Switches between each event's FTC Live display every 5 minutes (see Timing), and triggers are ignored. Switching returns to auto on the \"Ends lunch\" triggers (default Show Match / Match Start).",
+    does: "Lunch. Switches between each event's FTC Live display every 3 minutes (see Timing), and triggers are ignored. Switching returns to auto on the \"Ends lunch\" triggers (default Show Match / Match Start).",
   },
   {
     id: "quals2", name: "Qualifications (afternoon)", time: "Match block 2",

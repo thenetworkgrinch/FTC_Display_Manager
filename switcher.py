@@ -49,8 +49,8 @@ TRIGGER_LISTS = ("switch_on", "display_switch_on", "primary_switch_on", "lunch_r
 SETTINGS = {  # key -> (type, default)
     "match_lock_seconds": (int, 160),
     "seconds_after_post_to_standby": (int, -1),
-    "lunch_rotate_seconds": (int, 300),
-    "rotate_views_seconds": (int, 300),
+    "lunch_rotate_seconds": (int, 180),
+    "rotate_views_seconds": (int, 180),
 }
 for _k, (_t, _d) in SETTINGS.items():
     cfg.setdefault(_k, _d)
@@ -59,8 +59,8 @@ cfg.setdefault("rotate_views", ["SHOW_INSPECTION_STATUS"])
 
 # Types always offered in the trigger table, even before FTC Live has sent them
 KNOWN_MATCH = ["MATCH_LOAD", "MATCH_START", "MATCH_ABORT", "MATCH_COMMIT", "MATCH_POST"]
-KNOWN_DISPLAY = ["SHOW_PREVIEW", "SHOW_MATCH", "START_MATCH", "SHOW_RESULTS",
-                 "SHOW_INSPECTION_STATUS", "SHOW_VIDEO", "PLAY_VIDEO"]
+KNOWN_DISPLAY = ["SHOW_SETUP", "SHOW_PREVIEW", "SHOW_MATCH", "START_MATCH", "SHOW_RESULTS",
+                 "SHOW_RANKINGS", "SHOW_INSPECTION_STATUS", "SHOW_VIDEO", "PLAY_VIDEO"]
 
 state = {
     "mode": "auto",
