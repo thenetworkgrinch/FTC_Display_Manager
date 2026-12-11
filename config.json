@@ -1,0 +1,23 @@
+{
+  "ftc_host": "172.20.1.149",
+
+  "obs_host": "localhost",
+  "obs_port": 4455,
+  "obs_password": "auto",
+
+  "events": {
+    "ustxcehcm1": "Hill Country",
+    "ustxcensm1": "North San Antonio"
+  },
+  "switch_on": ["MATCH_START"],
+  "display_switch_on": ["SHOW_PREVIEW", "SHOW_MATCH", "START_MATCH", "SHOW_INSPECTION_STATUS", "SHOW_RESULTS"],
+
+  "primary_event": "ustxcensm1",
+  "primary_scene": "Primary Audience Display",
+  "primary_switch_on": ["SHOW_VIDEO", "PLAY_VIDEO", "SHOW_INSPECTION_STATUS"],
+
+  "match_lock_seconds": 160,
+
+  "standby_scene": "Standby",
+  "seconds_after_post_to_standby": -1
+}
