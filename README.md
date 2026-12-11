@@ -64,13 +64,19 @@ The event-flow steps and their "what to show" notes live in `web/flow.js`. Edit 
 `Display Pi/` turns a Raspberry Pi into a full-screen audience display for one event. The Pi opens
 `http://<scoring system>/event/<event code>/display` in Chromium kiosk mode every time it boots.
 
+`Display Pi/` is a git submodule: its own repository, [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup),
+which you can also use on its own if you only need the Pi displays. Clone this repository with
+`git clone --recursive`, or run `git submodule update --init` if `Display Pi` is empty
+(see [SETUP.md](SETUP.md#1-get-the-files)).
+
 1. Image the Pi with Raspberry Pi OS (with desktop), turn on SSH, and put it on the scoring network.
    We recommend the **Raspberry Pi 400** (see [SETUP.md](SETUP.md#what-you-need)).
 2. Double-click **Display Pi/Setup Display Pi.bat**. It asks for the scoring system IP (default from
-   `config.json`), the Pis' username (default `ftc`), the first Pi's hostname or IP (e.g. `display2`), its
-   event code, and its password. Then it sets up that Pi and reboots it.
-3. It then asks **Set up another Pi?** Answer `y` to give the next Pi's hostname or IP, its event code
-   (Enter keeps the last one), and whether its password is different from the last Pi's. Repeat for
+   `config.json`), the Pis' username (default `ftc`), the first Pi's hostname or IP (e.g. `display2`), a
+   new hostname for it (Enter to keep its name), its event code, and its password. Then it sets up that
+   Pi, renames it if asked, and reboots it.
+3. It then asks **Set up another Pi?** Answer `y` to give the next Pi's hostname or IP, its new hostname,
+   its event code (Enter keeps the last one), and whether its password is different from the last Pi's. Repeat for
    every Pi; answer `n` (or just Enter) when done. A Pi that fails doesn't stop the rest, and a summary
    at the end shows which worked.
 
@@ -79,7 +85,8 @@ the password (and at the end, whether there's another Pi):
 ```
 & ".\Display Pi\setup_display_pi.ps1" -PiHost display1,display2 -ScoringIp 192.168.6.198 -EventCode ustxcensm2
 ```
-Add `-User <name>` if the Pis' username isn't `ftc`, and `-NoReboot` to skip the reboot.
+Add `-User <name>` if the Pis' username isn't `ftc`, and `-NoReboot` to skip the reboot. To rename a Pi
+in the same command, give one `-PiHost` and `-NewHostname display4`.
 
 **What the setup does on each Pi**
 - Turns on automatic login to the desktop, so the Pi starts the display without a keyboard.

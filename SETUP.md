@@ -12,11 +12,22 @@ Raspberry Pi field displays. For what each part does once it's running, see the 
   connection to the scoring network. It connects to the screen with a micro-HDMI to HDMI cable.
 
 ## 1. Get the files
-On the Windows computer, either clone the repository:
+On the Windows computer, clone the repository with `--recursive`, so you also get the `Display Pi` folder
+(the Raspberry Pi setup, which lives in its own repository,
+[FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup)):
 ```
-git clone https://github.com/thenetworkgrinch/FTC_Display_Manager.git
+git clone --recursive https://github.com/thenetworkgrinch/FTC_Display_Manager.git
 ```
-or download it from GitHub (**Code → Download ZIP**) and extract it, for example to your Desktop.
+If you already cloned without `--recursive` and `Display Pi` is empty, run this in the folder:
+```
+git submodule update --init
+```
+You can also download it from GitHub (**Code → Download ZIP**) and extract it, for example to your Desktop.
+The ZIP leaves `Display Pi` empty: download [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup)
+the same way and extract its files into `Display Pi`.
+
+Only need the Pi displays, without OBS and the switcher? Just use
+[FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup); its README covers everything.
 
 ## 2. Install OBS and Python
 1. Install **OBS Studio** from [obsproject.com](https://obsproject.com) to its default folder
@@ -75,7 +86,9 @@ Do this once per Pi, using **Raspberry Pi Imager** ([raspberrypi.com/software](h
 1. Choose your Pi model (**Raspberry Pi 400**, recommended) and **Raspberry Pi OS (64-bit)**, the
    version with the desktop.
 2. When it offers OS customisation, edit the settings:
-   - **Hostname**: a name for each display, such as `display1`, `display2`.
+   - **Hostname**: a different name for each display, such as `display1`, `display2`. If you write the
+     same image to every card, the setup can rename each Pi for you instead (step 8). Then turn on
+     **one new Pi at a time**, set it up and rename it, before turning on the next.
    - **Username and password**: username `ftc` (the setup's default) and a password.
    - **Wi-Fi**: only if the Pi isn't wired to the scoring network.
    - **Services**: tick **Enable SSH** and use password authentication.
@@ -86,14 +99,15 @@ Do this once per Pi, using **Raspberry Pi Imager** ([raspberrypi.com/software](h
 1. Double-click **Display Pi\Setup Display Pi.bat**. It asks for:
    - the **scoring system IP** (Enter keeps the one in `config.json`),
    - the Pis' **username** (Enter for `ftc`),
-   - the first Pi's **hostname or IP** (e.g. `display1`),
+   - the first Pi's **hostname or IP** (e.g. `display2`),
+   - a **new hostname** for it, such as `display4` (press Enter to keep its name),
    - its **event code** (the codes from `config.json` are listed),
    - its **password**.
-2. It sets up that Pi and reboots it. About a minute after the desktop appears, the Pi shows the event's
-   display full screen.
-3. It then asks **Set up another Pi?** Answer `y`, then give the next Pi's hostname or IP, its event code
-   (Enter keeps the last one), and whether its password differs from the last Pi's. Repeat for every Pi;
-   press Enter when done.
+2. It sets up that Pi, renames it if you gave a new name, and reboots it. About a minute after the desktop
+   appears, the Pi shows the event's display full screen. From then on, use its new name.
+3. It then asks **Set up another Pi?** Answer `y`, then give the next Pi's hostname or IP, its new hostname
+   (Enter to keep), its event code (Enter keeps the last one), and whether its password differs from the
+   last Pi's. Repeat for every Pi; press Enter when done.
 4. Check the summary at the end. Run the setup again for any Pi marked **FAILED**.
 
 Or set up several Pis in one command, from PowerShell in this folder. Pis listed together share the
@@ -101,7 +115,13 @@ event code and password:
 ```
 & ".\Display Pi\setup_display_pi.ps1" -PiHost display1,display2 -ScoringIp 192.168.6.198 -EventCode ustxcensm2
 ```
-Add `-User <name>` if the Pis' username isn't `ftc`.
+Add `-User <name>` if the Pis' username isn't `ftc`. To rename a Pi in the same command, give one
+`-PiHost` and `-NewHostname`:
+```
+& ".\Display Pi\setup_display_pi.ps1" -PiHost display2 -NewHostname display4 -ScoringIp 192.168.6.198 -EventCode ustxcehcm2
+```
+More detail (what it changes on the Pi, troubleshooting) is in the
+[FTC_Pi_setup README](https://github.com/thenetworkgrinch/FTC_Pi_setup#readme).
 
 ## 9. Check everything
 - [ ] The control panel shows OBS and FTC Live as connected.

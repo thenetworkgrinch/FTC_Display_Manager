@@ -1,0 +1,3 @@
+[submodule "Display Pi"]
+	path = Display Pi
+	url = https://github.com/thenetworkgrinch/FTC_Pi_setup.git
