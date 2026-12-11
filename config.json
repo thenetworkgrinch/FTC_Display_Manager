@@ -10,7 +10,7 @@
     "ustxcensm2": "North San Antonio"
   },
   "switch_on": ["MATCH_START"],
-  "display_switch_on": ["SHOW_PREVIEW", "SHOW_MATCH", "START_MATCH", "SHOW_INSPECTION_STATUS", "SHOW_RESULTS"],
+  "display_switch_on": ["SHOW_PREVIEW", "SHOW_MATCH", "START_MATCH", "SHOW_INSPECTION_STATUS", "SHOW_RESULTS", "SHOW_VIDEO", "PLAY_VIDEO"],
 
   "primary_event": "ustxcensm2",
   "primary_scene": "Primary Audience Display",

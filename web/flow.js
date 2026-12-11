@@ -15,7 +15,7 @@ window.FLOW = [
       "Safety/Security: how to report issues",
       "Wi-Fi Message: ask teams to turn off Wi-Fi",
     ],
-    does: "Auto. Videos and Inspection Status on the primary event's display switch OBS to the Primary Audience Display. If only one event's display is on Inspection Status, OBS shows it; if both are, OBS alternates between them every 3 minutes (see Timing).",
+    does: "Auto. A video on any event's display switches OBS to that display (the primary event's goes to the Primary Audience Display). Inspection Status on the primary event's display switches to the Primary Audience Display. If only one event's display is on Inspection Status, OBS shows it; if both are, OBS alternates between them every 3 minutes (see Timing).",
   },
   {
     id: "opening", name: "Opening ceremony", time: "Before matches",
@@ -27,7 +27,7 @@ window.FLOW = [
       "Online Results: shown at the beginning and the end of the event",
       "Audience Key: explains the game phases and scoring",
     ],
-    does: "Auto. Showing or playing a video on the primary event switches to the Primary Audience Display.",
+    does: "Auto. Showing or playing a video on any event's display switches OBS to that display (the primary event's goes to the Primary Audience Display).",
   },
   {
     id: "practice", name: "Practice matches", time: "Optional",

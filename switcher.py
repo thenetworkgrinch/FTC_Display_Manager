@@ -23,6 +23,7 @@ These pages are for the operator only; nothing the switcher makes goes on air.
 import asyncio
 import base64
 import json
+import logging
 import mimetypes
 import socket
 import sys
@@ -42,6 +43,10 @@ from common import HERE, load_config, save_config
 
 cfg = load_config()
 WEB = HERE / "web"
+# obsws-python and websocket-client print a traceback for every failed OBS
+# connection attempt; the switcher reports the outage itself, once.
+for _name in ("obsws_python", "websocket"):
+    logging.getLogger(_name).setLevel(logging.CRITICAL)
 loop = None  # the asyncio loop, for logging from worker threads
 
 # Trigger lists the web page can edit, and the settings it can change
