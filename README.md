@@ -1,4 +1,6 @@
 # FTC_Display_Manager
+**Repos:** FTC_Display_Manager (this one: OBS switcher) · [FTC_Pi_setup](https://github.com/thenetworkgrinch/FTC_Pi_setup) (Raspberry Pi field displays)
+
 Manages a primary display and useful scripts for my events
 
 **New here? Follow [SETUP.md](SETUP.md)** to set everything up from start to finish: OBS, the switcher
@@ -50,6 +52,8 @@ both show the address.
 
 **Modes**
 - **Auto**: FTC Live switches scenes (see the Triggers table). The scene is locked to a running match.
+  A video shown or played on any event's display switches OBS to that display (the primary event's
+  goes to the Primary Audience Display).
   When every event's display is on **Inspection Status**, OBS alternates between them every 3 minutes
   (`rotate_views_seconds`); when only one is, OBS shows that one.
 - **Hold**: nothing switches by itself; use the scene buttons (awards, ceremonies).
