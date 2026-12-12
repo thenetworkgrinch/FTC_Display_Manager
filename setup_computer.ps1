@@ -73,18 +73,31 @@ try {
 }
 
 $port = if ($cfg.web_port) { $cfg.web_port } else { 8080 }
-Write-Host "== Opening the firewall for the control panel (port $port)"
-$rule = "FTC OBS Switcher web panel"
-if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
-    # Needs administrator rights: ask Windows for them just for this one command
-    $cmd = "New-NetFirewallRule -DisplayName '$rule' -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow -Profile Any | Out-Null"
+Write-Host "== Opening the firewall"
+# Rules to add: name -> (port, what it's for)
+$rules = [ordered]@{ "FTC OBS Switcher web panel" = @($port, "the control panel") }
+# If FTC Live runs on this computer too (the scoring IP is one of its own addresses), open
+# its web server, or field displays and other devices on a "Public" network can't reach it.
+$scoringHost = $ScoringIp -replace ':\d+$', ''
+$myIps = @("localhost", "127.0.0.1") + (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress
+if ($myIps -contains $scoringHost) { $rules["FTC Live web server (TCP 80)"] = @(80, "FTC Live (field displays)") }
+
+$missing = @($rules.Keys | Where-Object { -not (Get-NetFirewallRule -DisplayName $_ -ErrorAction SilentlyContinue) })
+if ($missing) {
+    # Needs administrator rights: ask Windows for them once, just for these commands
+    $cmd = ($missing | ForEach-Object {
+        "New-NetFirewallRule -DisplayName '$_' -Direction Inbound -Protocol TCP -LocalPort $($rules[$_][0]) -Action Allow -Profile Any | Out-Null"
+    }) -join "; "
     try {
         Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -Command $cmd"
     } catch {}
-    if (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue) {
-        Write-Host "Firewall rule added: other devices can open the control panel."
+}
+foreach ($name in $rules.Keys) {
+    $what = $rules[$name][1]
+    if (Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue) {
+        Write-Host "Firewall open for $what (port $($rules[$name][0]))."
     } else {
-        Write-Host "Couldn't add the firewall rule. Other devices may not reach the control panel." -ForegroundColor Yellow
+        Write-Host "Couldn't add the firewall rule for $what. Other devices may not reach it." -ForegroundColor Yellow
     }
 }
 

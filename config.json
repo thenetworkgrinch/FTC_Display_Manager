@@ -1,5 +1,5 @@
 {
-  "ftc_host": "192.168.6.198",
+  "ftc_host": "172.20.1.99",
 
   "obs_host": "localhost",
   "obs_port": 4455,

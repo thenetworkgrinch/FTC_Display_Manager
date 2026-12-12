@@ -9,7 +9,8 @@ and the Raspberry Pi field displays.
 ## Setup
 1. **Setup This Computer.bat**: asks for the scoring system's IP (press Enter to keep the one in
    config.json; the answer is saved there), installs the Python packages, turns on the OBS WebSocket
-   server, opens Windows Firewall for the web panel (asks for admin once), and builds the OBS scenes
+   server, opens Windows Firewall for the web panel (and for FTC Live's port 80 when FTC Live runs on this
+   computer; asks for admin once), and builds the OBS scenes
    (one per event, Primary Audience Display, Standby). Run it again whenever the scoring system's IP
    changes. To skip the question, give the IP when you run it:
    ```

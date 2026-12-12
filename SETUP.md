@@ -63,7 +63,9 @@ Double-click **Setup This Computer.bat**. It:
 2. Installs the Python packages the switcher needs.
 3. Turns on OBS's WebSocket server, restarting OBS if needed, and starts OBS.
 4. Checks it can reach FTC Live and warns you if `config.json` lists event codes FTC Live doesn't have.
-5. Opens Windows Firewall for the control panel. Windows asks for administrator rights once; say **Yes**.
+5. Opens Windows Firewall for the control panel, and, if FTC Live runs on this same computer (the
+   scoring system IP is one of its own addresses), for FTC Live's web server (port 80) too, so the Pi
+   displays and other devices can reach it. Windows asks for administrator rights once; say **Yes**.
 6. Builds the OBS scenes: one per event (showing that event's audience display), **Primary Audience
    Display**, and **Standby**.
 
@@ -146,4 +148,13 @@ the computer setup with the new IP, restart the switcher, and run the Pi setup a
 - **A Pi fails to set up**: check it's powered on and on the network, and the hostname and password are
   right. If the Pi was re-imaged, run `ssh-keygen -R <pi hostname>` and try again.
 - **A Pi shows the desktop but no display**: it waits until the scoring system answers. Check its log
-  with `ssh ftc@<pi hostname> cat ~/ftc-display.log`.
+  with `ssh ftc@<pi hostname> cat ~/ftc-display.log`; if it keeps saying `waiting for <scoring IP>`:
+  - Check the Pi and the scoring computer are on the same network (the Pi's IP should start the same way).
+  - **Check the firewall on the scoring computer.** If Windows marks its network as **Public**, Windows
+    Firewall blocks other devices from FTC Live unless port 80 is allowed. On the scoring computer, run
+    **Setup This Computer.bat** (when it also runs the switcher), or add the rule yourself in an
+    administrator PowerShell:
+    ```
+    New-NetFirewallRule -DisplayName "FTC Live web server (TCP 80)" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Any
+    ```
+    The Pis open their displays within a few seconds once they can reach it; nothing needs rerunning.
